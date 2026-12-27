@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dff3ee">
+<title>My 2027 Savings Challenge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--ink:#244b48;--muted:#647b76;--paper:#fffaf2;--card:#fff;--line:#e9e2d7;--mint:#dff3ee;--accent:#28776b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:16px 14px 36px}
+header{background:var(--mint);border:2px solid #b6ddd3;border-radius:24px;padding:22px 16px;text-align:center}
+h1{font-size:clamp(23px,5vw,34px);margin:0 0 8px;letter-spacing:-.7px}
+header p{margin:5px 0;color:#476a63;font-size:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 3px 12px #58472a0a}
+.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:28px;font-weight:800;margin-top:3px}
+h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:#203d39;font:inherit}
+button{font:inherit;cursor:pointer}
+.primary{width:100%;border:0;border-radius:12px;background:var(--accent);color:white;font-weight:750;padding:13px;margin-top:12px}
+.message{font-size:12px;color:var(--muted);min-height:18px;margin:9px 0 0}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.sticker{aspect-ratio:1;border-radius:50%;border:2px solid transparent;font-weight:800;font-size:clamp(10px,2.5vw,14px);padding:0}
+.sticker:nth-child(8n+1){background:#ffe1e8;color:#98445b}.sticker:nth-child(8n+2){background:#dff0ff;color:#28648a}
+.sticker:nth-child(8n+3){background:#e5f3d8;color:#4d7133}.sticker:nth-child(8n+4){background:#fff0c9;color:#89621b}
+.sticker:nth-child(8n+5){background:#e9e1ff;color:#6550a1}.sticker:nth-child(8n+6){background:#d8f4ee;color:#267263}
+.sticker:nth-child(8n+7){background:#fce1cc;color:#a85c2d}.sticker:nth-child(8n){background:#f7dff4;color:#934b86}
+.sticker.done{background:#d5ead8!important;color:#32643a!important;border-color:#8dbb93;text-decoration:line-through;opacity:.8}
+.history{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.small{font-size:12px;color:var(--muted)}.foot{text-align:center;color:var(--muted);font-size:11px;margin:16px 0}
+@media(min-width:560px){.grid{grid-template-columns:repeat(15,minmax(0,1fr));gap:7px}}
+</style>
+</head>
+<body><main>
+<header><h1>🌈 2027 Savings Challenge</h1><p>Pick one unused number every day.</p><p>Big savings on good days • Small savings on tight days 💚</p></header>
+<section class="stats">
+ <div class="card"><div class="stat-label">🔥 Current streak</div><div class="stat-value" id="current">0 days</div></div>
+ <div class="card"><div class="stat-label">🏆 Best streak</div><div class="stat-value" id="best">0 days</div></div>
+</section>
+<section class="card">
+<h2>💰 Record today's saving</h2>
+<label for="date">Saving date</label><input id="date" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01">
+<label for="amount">Choose an available sticker</label><select id="amount"><option value="">Choose an amount</option></select>
+<button class="primary" id="save">✨ Save this day</button><p class="message" id="message" aria-live="polite">Choose a date and an unused amount between ₹1 and ₹365.</p>
+</section>
+<section class="card" style="margin-top:12px">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>🎨 Sticker chart</h2><span class="small" id="crossed">0 / 365 crossed</span></div>
+<p class="small">Tap any available number to select it. Saved numbers are crossed off.</p>
+<div class="grid" id="grid"></div>
+</section>
+<section class="card" style="margin-top:12px">
+<h2>📅 Recent saving days</h2><div id="history"><p class="small">Your saving days will appear here.</p></div>
+</section>
+<p class="foot">No total savings balance is shown. Keep your savings safe. 💚</p>
+</main>
+<script>
+(()=>{
+const KEY='my-2027-savings-challenge-v1';
+let records={};try{records=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+const el=id=>document.getElementById(id),date=el('date'),amount=el('amount');
+const iso=d=>d.toISOString().slice(0,10);
+const valid=d=>d>='2027-01-01'&&d<='2027-12-31';
+const used=()=>new Set(Object.values(records).map(x=>Number(x.amount)));
+function streak(){
+ const ds=Object.keys(records).filter(valid).sort(),set=new Set(ds);let best=0,run=0,prev=null;
+ for(const d of ds){const x=new Date(d+'T12:00:00');run=prev&&x-prev===86400000?run+1:1;best=Math.max(best,run);prev=x}
+ let cur=0,today=iso(new Date());
+ let cursor=new Date((today<'2027-01-01'?'2027-01-01':today>'2027-12-31'?'2027-12-31':today)+'T12:00:00');
+ while(set.has(iso(cursor))){cur++;cursor.setDate(cursor.getDate()-1)}
+ return {cur,best};
+}
+function render(){
+ const taken=used();amount.innerHTML='<option value="">Choose an amount</option>';
+ for(let n=1;n<=365;n++)if(!taken.has(n)){let o=document.createElement('option');o.value=n;o.textContent='₹'+n;amount.append(o)}
+ const grid=el('grid');grid.innerHTML='';
+ for(let n=1;n<=365;n++){let b=document.createElement('button');b.type='button';b.className='sticker'+(taken.has(n)?' done':'');b.textContent=n;b.disabled=taken.has(n);b.title=taken.has(n)?'Saved':'Choose ₹'+n;b.addEventListener('click',()=>{amount.value=n;el('message').textContent='₹'+n+' selected. Choose the date and save.';});grid.append(b)}
+ el('crossed').textContent=taken.size+' / 365 crossed';
+ const s=streak();el('current').textContent=s.cur+' days';el('best').textContent=s.best+' days';
+ const hist=el('history');hist.innerHTML='';const ds=Object.keys(records).filter(valid).sort().reverse().slice(0,12);
+ if(!ds.length){hist.innerHTML='<p class="small">Your saving days will appear here.</p>';return}
+ for(const d of ds){let row=document.createElement('div');row.className='history';let a=document.createElement('span'),v=document.createElement('strong');a.textContent=d;v.textContent='₹'+records[d].amount+' ✓';row.append(a,v);hist.append(row)}
+}
+el('save').addEventListener('click',()=>{
+ const d=date.value,n=Number(amount.value);
+ if(!valid(d)){el('message').textContent='Please choose a date in 2027.';return}
+ if(!Number.isInteger(n)||n<1||n>365){el('message').textContent='Choose an available amount first.';return}
+ if(records[d]){el('message').textContent='A saving is already recorded for this date. One saving per day!';return}
+ if(used().has(n)){el('message').textContent='That number has already been saved. Choose another.';return}
+ records[d]={amount:n};try{localStorage.setItem(KEY,JSON.stringify(records))}catch(e){el('message').textContent='Storage unavailable on this browser.';return}
+ render();el('message').textContent='🎉 ₹'+n+' recorded for '+d+'. Sticker crossed off!';
+});
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+})();
+</script>
+</body></html>
